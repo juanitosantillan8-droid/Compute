@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { insertComputerSchema, insertTransactionSchema } from "@shared/schema";
 import fs from 'fs';
 import path from 'path';
-import { ValidationError } from "zod-validation-error";
+import { fromZodError } from "zod-validation-error";
 import { z } from "zod";
 import ExcelJS from 'exceljs';
 
@@ -43,7 +43,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(computer);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: ValidationError.fromZodError(error).message });
+        return res.status(400).json({ message: fromZodError(error).message });
       }
       res.status(500).json({ message: "Error creating computer" });
     }
@@ -64,6 +64,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Computer not found" });
       }
       
+      // No permitir retirar computadoras en reparación o fuera de servicio
+      if (computer.status === "reparacion" || computer.status === "fuera_servicio") {
+        return res.status(400).json({ 
+          message: `Esta computadora no está disponible. Estado actual: ${
+            computer.status === "reparacion" ? "En reparación" : "Fuera de servicio"
+          }` 
+        });
+      }
+      
       // Toggle the computer's availability status
       const newStatus = !computer.isAvailable;
       await storage.updateComputerStatus(computerId, newStatus);
@@ -81,6 +90,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ message: "Error processing scan" });
+    }
+  });
+  
+  // Actualizar el estado de reparación de una computadora
+  app.post("/api/computers/:id/repair-status", async (req, res) => {
+    try {
+      const computerId = req.params.id;
+      const { status } = req.body;
+      
+      if (!status || !["operativo", "reparacion", "fuera_servicio"].includes(status)) {
+        return res.status(400).json({ 
+          message: "Estado no válido. Debe ser 'operativo', 'reparacion' o 'fuera_servicio'." 
+        });
+      }
+      
+      const computer = await storage.getComputerById(computerId);
+      
+      if (!computer) {
+        return res.status(404).json({ message: "Computadora no encontrada" });
+      }
+      
+      // Actualizar el estado de reparación
+      const updatedComputer = await storage.updateComputerRepairStatus(computerId, status);
+      
+      // Crear un registro de transacción para el cambio de estado
+      await storage.createTransaction({
+        computerId,
+        action: "repair-status-change",
+        status: status
+      });
+      
+      res.json(updatedComputer);
+    } catch (error) {
+      res.status(500).json({ message: "Error al actualizar el estado de reparación" });
     }
   });
 

@@ -119,7 +119,8 @@ export class MemStorage implements IStorage {
       const computer: Computer = {
         id: i,
         computerId,
-        isAvailable: true
+        isAvailable: true,
+        status: "operativo"
       };
       this.computers.set(computerId, computer);
     }
@@ -171,11 +172,12 @@ export class MemStorage implements IStorage {
 
   async createComputer(insertComputer: InsertComputer): Promise<Computer> {
     const id = this.currentComputerId++;
-    // Asegurarnos de que isAvailable tenga un valor por defecto si no está presente
+    // Asegurarnos de que los campos tengan valores por defecto si no están presentes
     const computer: Computer = { 
       ...insertComputer, 
       id,
-      isAvailable: insertComputer.isAvailable !== undefined ? insertComputer.isAvailable : true
+      isAvailable: insertComputer.isAvailable !== undefined ? insertComputer.isAvailable : true,
+      status: insertComputer.status || "operativo"
     };
     this.computers.set(computer.computerId, computer);
     this.saveData();
@@ -186,6 +188,20 @@ export class MemStorage implements IStorage {
     const computer = this.computers.get(computerId);
     if (computer) {
       computer.isAvailable = isAvailable;
+      this.computers.set(computerId, computer);
+      this.saveData();
+    }
+    return computer;
+  }
+  
+  async updateComputerRepairStatus(computerId: string, status: string): Promise<Computer | undefined> {
+    const computer = this.computers.get(computerId);
+    if (computer) {
+      computer.status = status;
+      // Si está en reparación o fuera de servicio, no puede estar disponible
+      if (status === "reparacion" || status === "fuera_servicio") {
+        computer.isAvailable = false;
+      }
       this.computers.set(computerId, computer);
       this.saveData();
     }
@@ -226,14 +242,24 @@ export class MemStorage implements IStorage {
   }
 
   // STATS
-  async getComputerStats(): Promise<{ available: number, inUse: number, total: number }> {
+  async getComputerStats(): Promise<{ 
+    available: number, 
+    inUse: number, 
+    inRepair: number, 
+    outOfService: number, 
+    total: number 
+  }> {
     const computers = Array.from(this.computers.values());
-    const available = computers.filter(c => c.isAvailable).length;
+    const available = computers.filter(c => c.isAvailable && c.status === "operativo").length;
+    const inRepair = computers.filter(c => c.status === "reparacion").length;
+    const outOfService = computers.filter(c => c.status === "fuera_servicio").length;
     const total = computers.length;
     
     return {
       available,
-      inUse: total - available,
+      inUse: total - available - inRepair - outOfService,
+      inRepair,
+      outOfService,
       total
     };
   }
