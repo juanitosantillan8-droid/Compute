@@ -86,7 +86,10 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Set filtered transactions whenever transactions change
   useEffect(() => {
-    if (transactions && Array.isArray(transactions)) {
+    // Solo actualizar si hay transacciones y si es la primera vez o han cambiado
+    if (transactions && Array.isArray(transactions) && 
+        (filteredTransactions.length === 0 || 
+         JSON.stringify(transactions) !== JSON.stringify(filteredTransactions))) {
       setFilteredTransactions(transactions);
     }
   }, [transactions]);

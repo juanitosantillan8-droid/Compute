@@ -26,18 +26,46 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
+// Definimos la interfaz para los parámetros de apiRequest
+interface ApiRequestOptions {
+  url: string;
+  method: string;
+  data?: unknown;
+}
+
 export async function apiRequest(
-  method: string,
-  url: string,
-  data?: unknown | undefined,
+  options: ApiRequestOptions
+): Promise<Response>;
+
+// Mantener compatibilidad con el formato anterior para evitar errores
+export async function apiRequest(
+  methodOrOptions: string | ApiRequestOptions,
+  url?: string,
+  data?: unknown
 ): Promise<Response> {
+  let method: string;
+  let finalUrl: string;
+  let finalData: unknown | undefined;
+
+  // Comprobar si se está usando el nuevo formato (objeto de opciones)
+  if (typeof methodOrOptions === 'object') {
+    method = methodOrOptions.method;
+    finalUrl = methodOrOptions.url;
+    finalData = methodOrOptions.data;
+  } else {
+    // Formato antiguo (parámetros individuales)
+    method = methodOrOptions;
+    finalUrl = url || '';
+    finalData = data;
+  }
+
   // Construir la URL completa
-  const fullUrl = buildUrl(url);
+  const fullUrl = buildUrl(finalUrl);
   
   const res = await fetch(fullUrl, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
-    body: data ? JSON.stringify(data) : undefined,
+    headers: finalData ? { "Content-Type": "application/json" } : {},
+    body: finalData ? JSON.stringify(finalData) : undefined,
     credentials: "include",
   });
 
