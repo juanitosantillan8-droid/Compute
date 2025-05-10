@@ -60,10 +60,13 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ? `/api/transactions?date=${dateFilter}` 
         : '/api/transactions';
       
-      const response = await fetch(url, { credentials: 'include' });
-      if (!response.ok) throw new Error('Failed to fetch transactions');
-      return response.json();
-    }
+      return fetch(url, { credentials: 'include' })
+        .then(response => {
+          if (!response.ok) throw new Error('Failed to fetch transactions');
+          return response.json();
+        });
+    },
+    staleTime: 1000 * 60 // 1 minuto
   });
 
   // Fetch stats

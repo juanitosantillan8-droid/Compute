@@ -171,7 +171,12 @@ export class MemStorage implements IStorage {
 
   async createComputer(insertComputer: InsertComputer): Promise<Computer> {
     const id = this.currentComputerId++;
-    const computer: Computer = { ...insertComputer, id };
+    // Asegurarnos de que isAvailable tenga un valor por defecto si no está presente
+    const computer: Computer = { 
+      ...insertComputer, 
+      id,
+      isAvailable: insertComputer.isAvailable !== undefined ? insertComputer.isAvailable : true
+    };
     this.computers.set(computer.computerId, computer);
     this.saveData();
     return computer;
