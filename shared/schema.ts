@@ -7,11 +7,13 @@ export const computers = pgTable("computers", {
   id: serial("id").primaryKey(),
   computerId: text("computer_id").notNull().unique(), // PC-001, PC-002, etc.
   isAvailable: boolean("is_available").notNull().default(true),
+  status: text("status").notNull().default("operativo"), // "operativo", "reparacion", "fuera_servicio"
 });
 
 export const insertComputerSchema = createInsertSchema(computers).pick({
   computerId: true,
   isAvailable: true,
+  status: true,
 });
 
 // Transaction history model

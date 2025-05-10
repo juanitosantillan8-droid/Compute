@@ -46,13 +46,13 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [filteredTransactions, setFilteredTransactions] = useState<Transaction[]>([]);
 
   // Fetch computers
-  const { data: computers = [], isLoading: isLoadingComputers } = useQuery({
+  const { data: computers = [], isLoading: isLoadingComputers } = useQuery<Computer[]>({
     queryKey: ['/api/computers'],
     refetchInterval: 5000
   });
 
   // Fetch transactions
-  const { data: transactions = [], isLoading: isLoadingTransactions } = useQuery({
+  const { data: transactions = [], isLoading: isLoadingTransactions } = useQuery<Transaction[]>({
     queryKey: ['/api/transactions', activeFilter],
     queryFn: async ({ queryKey }) => {
       const dateFilter = queryKey[1];
@@ -70,20 +70,22 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
 
   // Fetch stats
-  const { data: stats = { available: 0, inUse: 0, total: 0 }, isLoading: isLoadingStats } = useQuery({
+  const { data: stats = { available: 0, inUse: 0, total: 0 }, isLoading: isLoadingStats } = useQuery<Stats>({
     queryKey: ['/api/stats'],
     refetchInterval: 5000
   });
 
   // Fetch latest transaction
-  const { data: latestTransaction = null, isLoading: isLoadingLatest } = useQuery({
+  const { data: latestTransaction = null, isLoading: isLoadingLatest } = useQuery<Transaction | null>({
     queryKey: ['/api/latest-transaction'],
     refetchInterval: 5000
   });
 
   // Set filtered transactions whenever transactions change
   useEffect(() => {
-    setFilteredTransactions(transactions);
+    if (transactions && Array.isArray(transactions)) {
+      setFilteredTransactions(transactions);
+    }
   }, [transactions]);
 
   // Handle QR code scanning
@@ -152,22 +154,23 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const isLoading = isLoadingComputers || isLoadingTransactions || isLoadingStats || isLoadingLatest;
 
+  // Crear el valor del contexto con los tipos correctos
+  const contextValue: InventoryContextProps = {
+    computers: computers as Computer[],
+    transactions: transactions as Transaction[],
+    filteredTransactions,
+    stats: stats as Stats,
+    isLoading,
+    latestTransaction: latestTransaction as Transaction | null,
+    scanQRCode,
+    exportToCSV,
+    exportToExcel,
+    filterByDate,
+    activeFilter
+  };
+
   return (
-    <InventoryContext.Provider
-      value={{
-        computers,
-        transactions,
-        filteredTransactions,
-        stats,
-        isLoading,
-        latestTransaction,
-        scanQRCode,
-        exportToCSV,
-        exportToExcel,
-        filterByDate,
-        activeFilter
-      }}
-    >
+    <InventoryContext.Provider value={contextValue}>
       {children}
     </InventoryContext.Provider>
   );

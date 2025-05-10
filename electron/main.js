@@ -25,7 +25,7 @@ function createWindow() {
       contextIsolation: true,
     },
     title: 'Sistema de Inventario de Computadoras',
-    icon: path.join(__dirname, 'icon.png'),
+    icon: path.join(process.cwd(), 'public', 'icon.svg'),
   });
 
   // Cargar la URL o el archivo HTML
