@@ -4,7 +4,8 @@
     {
       "id": 1,
       "computerId": "PC-001",
-      "isAvailable": true
+      "isAvailable": false,
+      "status": "operativo"
     },
     {
       "id": 2,
@@ -152,5 +153,20 @@
       "isAvailable": true
     }
   ],
-  "transactions": []
+  "transactions": [
+    {
+      "computerId": "PC-001",
+      "action": "repair-status-change",
+      "status": "reparacion",
+      "id": 1,
+      "timestamp": "2025-05-10T00:18:47.239Z"
+    },
+    {
+      "computerId": "PC-001",
+      "action": "repair-status-change",
+      "status": "operativo",
+      "id": 2,
+      "timestamp": "2025-05-10T00:19:00.483Z"
+    }
+  ]
 }

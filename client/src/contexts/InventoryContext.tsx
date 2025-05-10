@@ -7,6 +7,7 @@ interface Computer {
   id: number;
   computerId: string;
   isAvailable: boolean;
+  status: string;
 }
 
 interface Transaction {
@@ -20,6 +21,8 @@ interface Transaction {
 interface Stats {
   available: number;
   inUse: number;
+  inRepair: number;
+  outOfService: number;
   total: number;
 }
 
@@ -70,7 +73,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
 
   // Fetch stats
-  const { data: stats = { available: 0, inUse: 0, total: 0 }, isLoading: isLoadingStats } = useQuery<Stats>({
+  const { data: stats = { available: 0, inUse: 0, inRepair: 0, outOfService: 0, total: 0 }, isLoading: isLoadingStats } = useQuery<Stats>({
     queryKey: ['/api/stats'],
     refetchInterval: 5000
   });
@@ -91,7 +94,11 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Handle QR code scanning
   const scanQRCode = async (computerId: string) => {
     try {
-      await apiRequest('POST', '/api/scan', { computerId });
+      await apiRequest({
+        url: '/api/scan',
+        method: 'POST',
+        data: { computerId }
+      });
       
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ['/api/computers'] });

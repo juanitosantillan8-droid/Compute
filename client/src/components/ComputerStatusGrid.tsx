@@ -1,20 +1,21 @@
 import { Card, CardHeader, CardContent, CardTitle } from '@/components/ui/card';
 import { useInventory } from '@/contexts/InventoryContext';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useState } from 'react';
 import { apiRequest } from '@/lib/queryClient';
 import { queryClient } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
+import type { Computer } from '@shared/schema';
 
 export default function ComputerStatusGrid() {
   const { computers } = useInventory();
-  const [selectedComputer, setSelectedComputer] = useState(null);
+  const [selectedComputer, setSelectedComputer] = useState<Computer | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { toast } = useToast();
   
   // Función para obtener el color de estado según el estado de la computadora
-  const getStatusColor = (computer) => {
+  const getStatusColor = (computer: Computer) => {
     if (computer.status === "reparacion") {
       return {
         bg: 'bg-orange-50',
@@ -41,7 +42,7 @@ export default function ComputerStatusGrid() {
   };
   
   // Función para obtener el texto de estado según el estado de la computadora
-  const getStatusText = (computer) => {
+  const getStatusText = (computer: Computer) => {
     if (computer.status === "reparacion") {
       return "En Reparación";
     } else if (computer.status === "fuera_servicio") {
@@ -52,7 +53,7 @@ export default function ComputerStatusGrid() {
   };
   
   // Cambiar el estado de reparación de una computadora
-  const changeRepairStatus = async (status) => {
+  const changeRepairStatus = async (status: string) => {
     if (!selectedComputer) return;
     
     try {
